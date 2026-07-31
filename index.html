@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Lecteur</title>
+<meta name="theme-color" content="#0B0D12">
+
+<!-- ============ PWA : manifest & icônes ============ -->
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+
+<!-- Installation / affichage plein écran sur iOS (Safari ne lit pas le manifest pour ces réglages) -->
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Lecteur">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div id="app" class="app" data-view="home">
+
+  <!-- ============ VUE ACCUEIL ============ -->
+  <section class="view" id="view-home" data-active="true">
+
+    <header class="home-header">
+      <div class="identity">
+        <div class="avatar" id="userAvatar" aria-hidden="true"></div>
+        <div class="greeting">
+          <p class="greeting-time" id="greetingTime">Bonjour</p>
+          <h1 class="greeting-name" id="userName">Votre bibliothèque</h1>
+        </div>
+      </div>
+      <button class="icon-btn" id="notifBtn" aria-label="Notifications">
+        <svg viewBox="0 0 24 24"><path d="M12 3a5 5 0 0 0-5 5v3.2c0 .6-.2 1.2-.6 1.7L5 15.5c-.7.9 0 2.2 1.1 2.2h11.8c1.1 0 1.8-1.3 1.1-2.2l-1.4-2.6a2.7 2.7 0 0 1-.6-1.7V8a5 5 0 0 0-5-5Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/><path d="M9.5 19a2.5 2.5 0 0 0 5 0" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+        <span class="dot" id="notifDot" hidden></span>
+      </button>
+    </header>
+
+    <div class="search-wrap">
+      <div class="search-bar" id="searchBar">
+        <svg viewBox="0 0 24 24" class="search-icon"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="1.6"/><line x1="21" y1="21" x2="16.2" y2="16.2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+        <input type="text" id="searchInput" placeholder="Rechercher un titre, un artiste…" autocomplete="off">
+      </div>
+      <div class="search-chips" id="searchChips" hidden>
+        <button class="chip" data-filter="all">Tout</button>
+        <button class="chip" data-filter="title">Titre</button>
+        <button class="chip" data-filter="artist">Artiste</button>
+        <button class="chip" data-filter="album">Album</button>
+        <button class="chip" data-filter="format">Format</button>
+        <button class="chip" data-filter="tags">Tags</button>
+      </div>
+    </div>
+
+    <div class="section-row">
+      <div class="segmented" id="librarySegmented">
+        <span class="segmented-pill" id="segmentedPill"></span>
+        <button class="segmented-btn active" data-segment="categories">Catégories</button>
+        <button class="segmented-btn" data-segment="folders">Dossiers</button>
+      </div>
+      <button class="add-btn" id="addSourceBtn" aria-label="Ajouter">
+        <svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+
+    <!-- Etat vide -->
+    <div class="empty-state" id="homeEmptyState" hidden>
+      <div class="empty-glyph"></div>
+      <h2>Rien à écouter pour l'instant</h2>
+      <p>Ajoutez un dossier de votre appareil ou un lien audio pour commencer.</p>
+      <button class="primary-btn" id="emptyAddBtn">Ajouter votre musique</button>
+    </div>
+
+    <!-- Contenu bibliothèque -->
+    <div id="libraryContent">
+
+      <div class="scan-banner" id="scanBanner" hidden>
+        <div class="scan-shimmer"></div>
+        <span id="scanCount">Analyse en cours…</span>
+      </div>
+
+      <div class="category-grid" id="categoryGrid">
+        <button class="category-card" data-category="all">
+          <span class="category-title">Tout écouter</span>
+          <span class="category-count" id="countAll">0 titre</span>
+          <span class="category-play"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7Z" fill="currentColor"/></svg></span>
+        </button>
+        <button class="category-card" data-category="favorites">
+          <span class="category-title">Favoris</span>
+          <span class="category-count" id="countFav">0 titre</span>
+          <span class="category-play"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7Z" fill="currentColor"/></svg></span>
+        </button>
+        <button class="category-card" data-category="recent">
+          <span class="category-title">Récents</span>
+          <span class="category-count" id="countRecent">0 titre</span>
+          <span class="category-play"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7Z" fill="currentColor"/></svg></span>
+        </button>
+        <button class="category-card" data-category="newest">
+          <span class="category-title">Ajouts récents</span>
+          <span class="category-count" id="countNew">0 titre</span>
+          <span class="category-play"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7Z" fill="currentColor"/></svg></span>
+        </button>
+      </div>
+
+      <section class="section-block" id="genreSection" hidden>
+        <div class="section-heading"><h3>Genres</h3></div>
+        <div class="hscroll" id="genreScroll"></div>
+      </section>
+
+      <section class="section-block" id="playlistSection">
+        <div class="section-heading"><h3>Playlists</h3><button class="link-btn" id="seeAllPlaylists">Tout voir</button></div>
+        <div class="list-col" id="playlistList"></div>
+      </section>
+
+      <section class="section-block" id="folderSection" hidden>
+        <div class="section-heading"><h3>Dossiers virtuels</h3></div>
+        <div class="list-col" id="folderList"></div>
+      </section>
+
+      <section class="section-block" id="trackListSection" hidden>
+        <div class="section-heading">
+          <h3 id="trackListTitle">Titres</h3>
+          <select class="sort-select" id="trackListSort" aria-label="Trier par">
+            <option value="dateAdded:desc">Ajout · récent</option>
+            <option value="dateAdded:asc">Ajout · ancien</option>
+            <option value="title:asc">Titre A→Z</option>
+            <option value="title:desc">Titre Z→A</option>
+            <option value="artist:asc">Artiste A→Z</option>
+            <option value="duration:desc">Durée · longue</option>
+            <option value="duration:asc">Durée · courte</option>
+            <option value="playCount:desc">Le plus écouté</option>
+          </select>
+        </div>
+        <div class="list-col" id="trackList"></div>
+      </section>
+
+    </div>
+  </section>
+
+  <!-- ============ VUE LECTEUR ============ -->
+  <section class="view" id="view-player" data-active="false">
+    <header class="player-topbar">
+      <button class="icon-btn" id="collapsePlayerBtn" aria-label="Réduire">
+        <svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <span class="player-eyebrow" id="playerContextLabel">LECTURE EN COURS</span>
+      <button class="icon-btn" id="playerMenuBtn" aria-label="Menu">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.6" fill="currentColor"/><circle cx="12" cy="12" r="1.6" fill="currentColor"/><circle cx="12" cy="19" r="1.6" fill="currentColor"/></svg>
+      </button>
+    </header>
+
+    <div class="cover-stage" id="coverStage">
+      <div class="cover-glow" id="coverGlow"></div>
+      <div class="cover-frame" id="coverFrame">
+        <img id="coverImg" alt="" hidden>
+        <div class="cover-fallback" id="coverFallback"></div>
+      </div>
+    </div>
+
+    <div class="quick-actions">
+      <button class="round-btn" id="favBtn" aria-label="Favori">
+        <svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-9.3-8.7C1.2 8.1 3 5 6.2 5c1.8 0 3.2 1 4.8 3 1.6-2 3-3 4.8-3C19 5 20.8 8.1 19.3 11.3 17 15.6 12 20 12 20Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+      </button>
+      <button class="round-btn" id="infoBtn" aria-label="Informations">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.6"/><line x1="12" y1="11" x2="12" y2="16.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="12" cy="8" r="1" fill="currentColor"/></svg>
+      </button>
+      <button class="round-btn" id="queueBtn" aria-label="File d'attente">
+        <svg viewBox="0 0 24 24"><line x1="4" y1="7" x2="20" y2="7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><line x1="4" y1="12" x2="20" y2="12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><line x1="4" y1="17" x2="14" y2="17" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+
+    <div class="track-meta">
+      <h2 id="playerTitle">—</h2>
+      <p id="playerArtist">—</p>
+    </div>
+
+    <div class="progress-wrap">
+      <div class="progress-track" id="progressTrack">
+        <div class="progress-fill" id="progressFill"></div>
+        <div class="progress-knob" id="progressKnob"></div>
+      </div>
+      <div class="time-row">
+        <span id="timeElapsed">0:00</span>
+        <span id="timeRemaining">0:00</span>
+      </div>
+    </div>
+
+    <div class="transport">
+      <button class="transport-btn" id="shuffleBtn" aria-label="Aléatoire">
+        <svg viewBox="0 0 24 24"><path d="M3 6h3.5L15 18h3.5M3 18h3.5L10 13M18.5 6H15l-1.3 1.8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/><path d="M16.5 4l2.5 2-2.5 2M16.5 16l2.5 2-2.5 2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <button class="transport-btn" id="prevBtn" aria-label="Précédent">
+        <svg viewBox="0 0 24 24"><path d="M18 6v12L8 12Z" fill="currentColor"/><rect x="5" y="6" width="2" height="12" fill="currentColor"/></svg>
+      </button>
+      <button class="play-btn" id="playBtn" aria-label="Lecture">
+        <svg id="playIcon" viewBox="0 0 24 24"><path d="M9 5.5v13l11-6.5Z" fill="currentColor"/></svg>
+        <svg id="pauseIcon" viewBox="0 0 24 24" hidden><rect x="7" y="5.5" width="3.5" height="13" rx="1" fill="currentColor"/><rect x="13.5" y="5.5" width="3.5" height="13" rx="1" fill="currentColor"/></svg>
+      </button>
+      <button class="transport-btn" id="nextBtn" aria-label="Suivant">
+        <svg viewBox="0 0 24 24"><path d="M6 6v12l10-6Z" fill="currentColor"/><rect x="17" y="6" width="2" height="12" fill="currentColor"/></svg>
+      </button>
+      <button class="transport-btn" id="repeatBtn" aria-label="Répétition">
+        <svg viewBox="0 0 24 24"><path d="M4 8h13l-2.5-2.5M20 16H7l2.5 2.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        <span class="repeat-badge" id="repeatBadge" hidden>1</span>
+      </button>
+    </div>
+
+    <div class="secondary-row">
+      <button class="secondary-btn" id="eqOpenBtn"><svg viewBox="0 0 24 24"><line x1="5" y1="19" x2="5" y2="10" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><line x1="12" y1="19" x2="12" y2="5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><line x1="19" y1="19" x2="19" y2="13" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><span>Égaliseur</span></button>
+      <button class="secondary-btn" id="visualOpenBtn"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.5" fill="currentColor"/><circle cx="12" cy="12" r="6.5" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="1.2" opacity="0.5"/></svg><span>Diffusion</span></button>
+      <button class="secondary-btn" id="queueOpenBtn"><svg viewBox="0 0 24 24"><path d="M4 6h13M4 12h9M4 18h13M18 15v6M15 18h6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span>File d'attente</span></button>
+      <button class="secondary-btn" id="fxOpenBtn"><svg viewBox="0 0 24 24"><circle cx="7" cy="7" r="2.4" fill="none" stroke="currentColor" stroke-width="1.5"/><line x1="7" y1="9.4" x2="7" y2="19" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><line x1="7" y1="5" x2="7" y2="4.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="17" cy="15" r="2.4" fill="none" stroke="currentColor" stroke-width="1.5"/><line x1="17" y1="17.4" x2="17" y2="19" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><line x1="17" y1="5" x2="17" y2="12.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg><span>Effets</span></button>
+      <button class="secondary-btn" id="sleepOpenBtn"><svg viewBox="0 0 24 24"><path d="M15 4a8 8 0 1 0 5 14.3A8.5 8.5 0 0 1 15 4Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg><span>Minuteur</span></button>
+    </div>
+  </section>
+
+  <!-- ============ VUE PARAMÈTRES ============ -->
+  <section class="view" id="view-settings" data-active="false">
+    <header class="settings-header"><h1>Paramètres</h1></header>
+    <div class="settings-scroll">
+
+      <div class="settings-group">
+        <h4>Général</h4>
+        <button class="settings-row" id="rowTheme"><span class="row-icon">◐</span><span class="row-label">Thème</span><span class="row-value" id="themeValue">Sombre</span><span class="chevron">›</span></button>
+        <div class="settings-row" id="rowAccent"><span class="row-icon">●</span><span class="row-label">Couleur d'accent</span><input type="color" id="accentPicker" value="#E8A855"></div>
+        <div class="settings-row"><span class="row-icon">A</span><span class="row-label">Taille du texte</span><input type="range" id="textSizeSlider" min="0" max="3" step="1" value="1"></div>
+        <div class="settings-row"><span class="row-icon">✦</span><span class="row-label">Animations</span><label class="switch"><input type="checkbox" id="animToggle" checked><span class="slider"></span></label></div>
+        <button class="settings-row" id="rowLang"><span class="row-icon">🌐</span><span class="row-label">Langue</span><span class="row-value">Français</span><span class="chevron">›</span></button>
+      </div>
+
+      <div class="settings-group">
+        <h4>Lecture</h4>
+        <button class="settings-row" id="rowEq"><span class="row-icon">▤</span><span class="row-label">Égaliseur</span><span class="row-value" id="eqValue">Personnalisé</span><span class="chevron">›</span></button>
+        <div class="settings-row"><span class="row-icon">⇄</span><span class="row-label">Fondu enchaîné</span><span class="row-value" id="crossfadeValue">5 s</span></div>
+        <input type="range" id="crossfadeSlider" min="0" max="12" step="1" value="5" class="full-slider">
+        <div class="settings-row"><span class="row-icon">♪</span><span class="row-label">Volume par défaut</span></div>
+        <input type="range" id="defaultVolumeSlider" min="0" max="100" step="1" value="80" class="full-slider">
+        <div class="settings-row"><span class="row-icon">≈</span><span class="row-label">Normaliser le volume</span><label class="switch"><input type="checkbox" id="normalizeToggle"><span class="slider"></span></label></div>
+        <div class="settings-row"><span class="row-icon">↺</span><span class="row-label">Reprise automatique</span><label class="switch"><input type="checkbox" id="autoResumeToggle" checked><span class="slider"></span></label></div>
+        <div class="settings-row"><span class="row-icon">⇄</span><span class="row-label">Sync. lecture entre onglets</span><label class="switch"><input type="checkbox" id="syncTabsToggle"><span class="slider"></span></label></div>
+        <p class="privacy-note">Synchronise lecture/pause et le titre en cours entre les onglets ouverts sur cet appareil. Ce n'est pas une écoute partagée en ligne avec d'autres personnes (cela demanderait un serveur, absent de cette appli).</p>
+        <div class="settings-row"><span class="row-icon">⏭</span><span class="row-label">Lecture automatique</span><label class="switch"><input type="checkbox" id="autoplayToggle" checked><span class="slider"></span></label></div>
+        <button class="settings-row" id="rowBackground"><span class="row-icon">⏻</span><span class="row-label">Comportement en arrière-plan</span><span class="row-value" id="bgBehaviorValue">Continuer</span><span class="chevron">›</span></button>
+        <div class="settings-row"><span class="row-icon">🔔</span><span class="row-label">Notifications</span><label class="switch"><input type="checkbox" id="notifToggle" checked><span class="slider"></span></label></div>
+      </div>
+
+      <div class="settings-group">
+        <h4>Bibliothèque</h4>
+        <button class="settings-row" id="rowWatchedFolders"><span class="row-icon">📁</span><span class="row-label">Dossiers surveillés</span><span class="row-value" id="watchedCount">0</span><span class="chevron">›</span></button>
+        <button class="settings-row" id="rowAudioLinks"><span class="row-icon">🔗</span><span class="row-label">Liens audio</span><span class="row-value" id="linksCount">0</span><span class="chevron">›</span></button>
+      </div>
+
+      <div class="settings-group">
+        <h4>Statistiques</h4>
+        <button class="settings-row" id="rowStats"><span class="row-icon">📊</span><span class="row-label">Statistiques d'écoute</span><span class="chevron">›</span></button>
+      </div>
+
+      <div class="settings-group">
+        <h4>Données &amp; confidentialité</h4>
+        <button class="settings-row" id="rowExport"><span class="row-icon">↓</span><span class="row-label">Exporter les préférences</span><span class="chevron">›</span></button>
+        <button class="settings-row" id="rowImport"><span class="row-icon">↑</span><span class="row-label">Importer les préférences</span><span class="chevron">›</span></button>
+        <input type="file" id="importFileInput" accept="application/json" hidden>
+        <button class="settings-row" id="rowClearCache"><span class="row-icon">⌫</span><span class="row-label">Vider le cache</span><span class="row-value" id="cacheSize">0 Mo</span><span class="chevron">›</span></button>
+        <button class="settings-row" id="rowStorage"><span class="row-icon">▦</span><span class="row-label">Gestion du stockage</span><span class="row-value" id="storageValue">—</span><span class="chevron">›</span></button>
+        <button class="settings-row danger" id="rowReset"><span class="row-icon">⚠</span><span class="row-label">Réinitialiser l'application</span><span class="chevron">›</span></button>
+        <p class="privacy-note">Aucune donnée ne quitte votre appareil. Seules les préférences et métadonnées sont sauvegardées — jamais vos fichiers audio.</p>
+      </div>
+
+      <div class="settings-group">
+        <h4>À propos</h4>
+        <button class="settings-row" id="rowRate"><span class="row-icon">★</span><span class="row-label">Noter l'application</span><span class="chevron">›</span></button>
+        <div class="settings-row"><span class="row-icon">i</span><span class="row-label">Version</span><span class="row-value">1.0.0</span></div>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ============ MINI LECTEUR ============ -->
+  <button class="mini-player" id="miniPlayer" hidden>
+    <div class="mini-cover" id="miniCover"></div>
+    <div class="mini-meta">
+      <p class="mini-title" id="miniTitle">—</p>
+      <p class="mini-artist" id="miniArtist">—</p>
+    </div>
+    <span class="mini-btn" id="miniPlayBtn" aria-label="Lecture/Pause">
+      <svg id="miniPlayIcon" viewBox="0 0 24 24"><path d="M9 5.5v13l11-6.5Z" fill="currentColor"/></svg>
+      <svg id="miniPauseIcon" viewBox="0 0 24 24" hidden><rect x="7" y="5.5" width="3.5" height="13" rx="1" fill="currentColor"/><rect x="13.5" y="5.5" width="3.5" height="13" rx="1" fill="currentColor"/></svg>
+    </span>
+  </button>
+
+  <!-- ============ NAVIGATION BASSE ============ -->
+  <nav class="bottom-nav">
+    <button class="nav-btn active" data-nav="home"><svg viewBox="0 0 24 24"><path d="M4 11.5 12 4l8 7.5V20a1 1 0 0 1-1 1h-5v-6H10v6H5a1 1 0 0 1-1-1Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg><span>Accueil</span></button>
+    <button class="nav-btn" data-nav="player"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10 8.5v7l6-3.5Z" fill="currentColor"/></svg><span>Lecteur</span></button>
+    <button class="nav-btn" data-nav="settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M19.4 13.5a7.7 7.7 0 0 0 0-3l2-1.4-2-3.4-2.3.8a7.7 7.7 0 0 0-2.6-1.5L14 2.5h-4l-.5 2.5a7.7 7.7 0 0 0-2.6 1.5l-2.3-.8-2 3.4 2 1.4a7.7 7.7 0 0 0 0 3l-2 1.4 2 3.4 2.3-.8a7.7 7.7 0 0 0 2.6 1.5l.5 2.5h4l.5-2.5a7.7 7.7 0 0 0 2.6-1.5l2.3.8 2-3.4Z" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"/></svg><span>Paramètres</span></button>
+  </nav>
+
+</div>
+
+<!-- ============ FEUILLES MODALES (sheets) ============ -->
+<div class="sheet-backdrop" id="sheetBackdrop" hidden></div>
+
+<div class="sheet" id="sheetAddSource" hidden>
+  <div class="sheet-handle"></div>
+  <h3>Ajouter de la musique</h3>
+  <button class="sheet-action" id="pickFolderBtn"><span>📁</span> Ajouter un dossier</button>
+  <button class="sheet-action" id="pickUrlBtn"><span>🔗</span> Ajouter un lien audio</button>
+  <input type="file" id="folderFallbackInput" webkitdirectory multiple hidden>
+</div>
+
+<div class="sheet" id="sheetAddUrl" hidden>
+  <div class="sheet-handle"></div>
+  <h3>Ajouter un lien audio</h3>
+  <input type="url" id="urlInput" placeholder="https://exemple.com/musique.mp3" class="sheet-input">
+  <input type="text" id="urlTitleInput" placeholder="Titre (optionnel)" class="sheet-input">
+  <button class="primary-btn" id="confirmUrlBtn">Ajouter</button>
+</div>
+
+<div class="sheet sheet-tall" id="sheetQueue" hidden>
+  <div class="sheet-handle"></div>
+  <div class="sheet-header-row"><h3>File d'attente</h3><span id="queueOrigin"></span></div>
+  <div class="list-col" id="queueList"></div>
+</div>
+
+<div class="sheet sheet-tall" id="sheetEq" hidden>
+  <div class="sheet-handle"></div>
+  <h3>Égaliseur</h3>
+  <div class="eq-bands" id="eqBands"></div>
+  <div class="eq-presets" id="eqPresets"></div>
+  <button class="link-btn" id="eqResetBtn">Réinitialiser</button>
+</div>
+
+<div class="sheet sheet-tall" id="sheetVisualizer" hidden>
+  <div class="sheet-handle"></div>
+  <h3>Diffusion &amp; visualiseur</h3>
+  <canvas id="visualizerCanvas" height="120"></canvas>
+  <div class="settings-row"><span class="row-label">Visualiseur actif</span><label class="switch"><input type="checkbox" id="visualizerToggle" checked><span class="slider"></span></label></div>
+</div>
+
+<div class="sheet sheet-tall" id="sheetInfo" hidden>
+  <div class="sheet-handle"></div>
+  <h3>Informations</h3>
+  <div class="info-grid" id="infoGrid"></div>
+</div>
+
+<div class="sheet" id="sheetContextMenu" hidden>
+  <div class="sheet-handle"></div>
+  <button class="sheet-action" data-action="addToPlaylist">Ajouter à une playlist</button>
+  <button class="sheet-action" data-action="addToFolder">Ajouter à un dossier virtuel</button>
+  <button class="sheet-action" data-action="rename">Renommer</button>
+  <button class="sheet-action" data-action="tags">Gérer les tags</button>
+  <button class="sheet-action" data-action="lyrics">Paroles</button>
+  <button class="sheet-action" data-action="share">Partager</button>
+  <button class="sheet-action" data-action="info">Voir les informations</button>
+  <button class="sheet-action danger" data-action="remove">Supprimer de la bibliothèque</button>
+</div>
+
+<div class="sheet" id="sheetPrompt" hidden>
+  <div class="sheet-handle"></div>
+  <h3 id="promptTitle">Renommer</h3>
+  <input type="text" id="promptInput" class="sheet-input">
+  <button class="primary-btn" id="promptConfirmBtn">Confirmer</button>
+</div>
+
+<div class="sheet" id="sheetPlaylistPicker" hidden>
+  <div class="sheet-handle"></div>
+  <h3>Ajouter à…</h3>
+  <div class="list-col" id="playlistPickerList"></div>
+  <button class="sheet-action" id="newPlaylistFromPicker">＋ Nouvelle playlist</button>
+</div>
+
+<div class="sheet sheet-tall" id="sheetLyrics" hidden>
+  <div class="sheet-handle"></div>
+  <div class="sheet-header-row"><h3>Paroles</h3><button class="link-btn" id="lyricsCopyBtn">Copier</button></div>
+  <textarea id="lyricsTextarea" class="sheet-input lyrics-textarea" rows="10" placeholder="Collez ou saisissez les paroles ici…"></textarea>
+  <button class="primary-btn" id="lyricsSaveBtn">Enregistrer</button>
+</div>
+
+<div class="sheet sheet-tall" id="sheetFx" hidden>
+  <div class="sheet-handle"></div>
+  <h3>Effets sonores</h3>
+  <div class="eq-presets" id="fxPresets"></div>
+  <div class="settings-row"><span class="row-label">Vitesse de lecture</span><span class="row-value" id="fxSpeedValue">1.00×</span></div>
+  <input type="range" id="fxSpeedSlider" min="50" max="200" step="5" value="100" class="full-slider">
+  <div class="settings-row"><span class="row-label">Écho</span><span class="row-value" id="fxEchoValue">0%</span></div>
+  <input type="range" id="fxEchoSlider" min="0" max="100" step="5" value="0" class="full-slider">
+  <div class="settings-row"><span class="row-label">Réverbération</span><span class="row-value" id="fxReverbValue">0%</span></div>
+  <input type="range" id="fxReverbSlider" min="0" max="100" step="5" value="0" class="full-slider">
+  <button class="link-btn" id="fxResetBtn">Réinitialiser les effets</button>
+</div>
+
+<div class="sheet" id="sheetSleep" hidden>
+  <div class="sheet-handle"></div>
+  <h3>Minuteur de sommeil</h3>
+  <p class="link-btn" id="sleepStatus">Aucun minuteur actif</p>
+  <div class="eq-presets" id="sleepOptions">
+    <button class="eq-preset" data-min="5">5 min</button>
+    <button class="eq-preset" data-min="10">10 min</button>
+    <button class="eq-preset" data-min="15">15 min</button>
+    <button class="eq-preset" data-min="30">30 min</button>
+    <button class="eq-preset" data-min="45">45 min</button>
+    <button class="eq-preset" data-min="60">60 min</button>
+  </div>
+  <button class="sheet-action" id="sleepEndOfTrackBtn">Arrêter à la fin du titre</button>
+  <button class="sheet-action danger" id="sleepCancelBtn">Annuler le minuteur</button>
+</div>
+
+<div class="sheet sheet-tall" id="sheetStats" hidden>
+  <div class="sheet-handle"></div>
+  <h3>Statistiques d'écoute</h3>
+  <div class="info-grid" id="statsSummary"></div>
+  <h4 class="stats-subhead">Titres les plus écoutés</h4>
+  <div class="list-col" id="statsTopTracks"></div>
+</div>
+
+<div class="sheet" id="sheetThemePicker" hidden>
+  <div class="sheet-handle"></div>
+  <h3>Thème</h3>
+  <div class="theme-options" id="themeOptions">
+    <button class="theme-opt" data-theme="light">Clair</button>
+    <button class="theme-opt" data-theme="dark">Sombre</button>
+    <button class="theme-opt" data-theme="auto">Automatique</button>
+  </div>
+</div>
+
+<div id="toastHost" class="toast-host"></div>
+
+<audio id="audioEl" preload="metadata"></audio>
+
+<script src="script.js"></script>
+</body>
+</html>
